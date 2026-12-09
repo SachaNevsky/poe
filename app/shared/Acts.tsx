@@ -21,7 +21,8 @@ interface ActsProps {
 
 interface Build {
     name: string;
-    regex: string;
+    regex: string; // legacy: single regex shared by all acts, used when an act has none of its own
+    regexes: Record<string, string>;
     notes: Record<string, string[]>;
 }
 
@@ -31,6 +32,7 @@ function defaultBuilds(): Build[] {
     return Array.from({ length: NUM_BUILDS }, (_, i) => ({
         name: `Build ${i + 1}`,
         regex: "",
+        regexes: {},
         notes: {},
     }));
 }
@@ -41,7 +43,7 @@ function loadBuilds(key: string): Build[] {
         if (raw) {
             const parsed: Build[] = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length === NUM_BUILDS) {
-                return parsed.map((b) => ({ ...b, regex: b.regex ?? "" }));
+                return parsed.map((b) => ({ ...b, regex: b.regex ?? "", regexes: b.regexes ?? {} }));
             }
         }
     } catch { }
@@ -79,6 +81,7 @@ export function Acts({ className, act, guide, buildsKey, selectedBuildKey, curre
 
     const actKey: string = String(act);
     const currentBuild: Build = builds[selectedBuild];
+    const actRegex: string = currentBuild.regexes[actKey] ?? currentBuild.regex;
     const actNotes: string[] = currentBuild.notes[actKey] ?? [];
     const hasNotes: boolean = actNotes.length > 0 && actNotes.some((n) => n.trim() !== "");
 
@@ -94,7 +97,7 @@ export function Acts({ className, act, guide, buildsKey, selectedBuildKey, curre
     function handleEdit(): void {
         setEditText(actNotes.join("\n"));
         setEditName(currentBuild.name);
-        setEditRegex(currentBuild.regex);
+        setEditRegex(actRegex);
         setIsEditing(true);
     }
 
@@ -106,7 +109,7 @@ export function Acts({ className, act, guide, buildsKey, selectedBuildKey, curre
         const trimmedName: string = editName.trim();
         const updated: Build[] = builds.map((b, i) =>
             i === selectedBuild
-                ? { name: trimmedName || b.name, regex: editRegex, notes: { ...b.notes, [actKey]: lines } }
+                ? { ...b, name: trimmedName || b.name, regexes: { ...b.regexes, [actKey]: editRegex.trim() }, notes: { ...b.notes, [actKey]: lines } }
                 : b
         );
         setBuilds(updated);
@@ -116,7 +119,7 @@ export function Acts({ className, act, guide, buildsKey, selectedBuildKey, curre
 
     async function handleCopyRegex(): Promise<void> {
         try {
-            await navigator.clipboard.writeText(currentBuild.regex);
+            await navigator.clipboard.writeText(actRegex);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         } catch { }
@@ -157,7 +160,7 @@ export function Acts({ className, act, guide, buildsKey, selectedBuildKey, curre
     return (
         <div className={className}>
             <div className="ml-8 mr-4 lg:mx-16 text-base lg:text-xl grid grid-cols-1 lg:grid-cols-[max-content_minmax(0,1fr)] gap-x-4 lg:gap-x-10">
-                <ol className="list-decimal order-2 lg:order-1">
+                <ol className="list-decimal order-2 lg:order-1 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
                     <div className="mb-2 font-bold text-xl lg:text-2xl">Steps:</div>
                     {steps.map((step) => (
                         <li className="pl-2 pb-1 wrap-break-word max-w-full lg:max-w-[55vw]" key={step}>
@@ -256,10 +259,10 @@ export function Acts({ className, act, guide, buildsKey, selectedBuildKey, curre
                         </div>
                     ) : (
                         <>
-                            {currentBuild.regex.trim() !== "" && (
+                            {actRegex.trim() !== "" && (
                                 <div className="inline-flex w-fit max-w-full items-center gap-2 mb-3 rounded border border-current/40">
                                     <code className="px-3 py-1.5 font-mono text-sm wrap-break-word whitespace-pre-wrap">
-                                        {currentBuild.regex}
+                                        {actRegex}
                                     </code>
                                     <button
                                         onClick={handleCopyRegex}
