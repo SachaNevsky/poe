@@ -1,4 +1,4 @@
-// ./app/welcome/utils/formatter.tsx
+// ./app/shared/formatter.tsx
 
 import React from "react";
 
@@ -29,6 +29,10 @@ const imageIconMap: FormatMap = {
     augmentation: "augmentation.png",
     chance: "chance.png",
     alchemy: "alchemy.png",
+    gold: "gold.png",
+    uncut_skill_gem: "uncut_skill_gem.png",
+    uncut_spirit_gem: "uncut_spirit_gem.png",
+    uncut_support_gem: "uncut_support_gem.png",
 };
 
 export function formatter(text: string): React.ReactNode {

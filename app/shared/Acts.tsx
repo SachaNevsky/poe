@@ -1,12 +1,22 @@
-// ./app/welcome/components/Acts.tsx
+// ./app/shared/Acts.tsx
 
 import { useState, useEffect, useRef } from "react";
-import guide from "../guide.json";
-import { formatter } from "../utils/formatter";
+import { formatter } from "./formatter";
+
+export interface Currency {
+    tag: string;
+    label: string;
+}
+
+export type Guide = Record<string, { steps: string[]; image: boolean }>;
 
 interface ActsProps {
     className: string;
     act: number;
+    guide: Guide;
+    buildsKey: string;
+    selectedBuildKey: string;
+    currencies: Currency[];
 }
 
 interface Build {
@@ -16,8 +26,6 @@ interface Build {
 }
 
 const NUM_BUILDS = 5;
-const BUILDS_KEY = "act_notes_builds";
-const SELECTED_BUILD_KEY = "act_notes_selected_build";
 
 function defaultBuilds(): Build[] {
     return Array.from({ length: NUM_BUILDS }, (_, i) => ({
@@ -27,9 +35,9 @@ function defaultBuilds(): Build[] {
     }));
 }
 
-function loadBuilds(): Build[] {
+function loadBuilds(key: string): Build[] {
     try {
-        const raw: string | null = localStorage.getItem(BUILDS_KEY);
+        const raw: string | null = localStorage.getItem(key);
         if (raw) {
             const parsed: Build[] = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length === NUM_BUILDS) {
@@ -40,28 +48,28 @@ function loadBuilds(): Build[] {
     return defaultBuilds();
 }
 
-function saveBuilds(builds: Build[]): void {
-    localStorage.setItem(BUILDS_KEY, JSON.stringify(builds));
+function saveBuilds(key: string, builds: Build[]): void {
+    localStorage.setItem(key, JSON.stringify(builds));
 }
 
-function loadSelectedBuild(): number {
-    const raw: string | null = localStorage.getItem(SELECTED_BUILD_KEY);
+function loadSelectedBuild(key: string): number {
+    const raw: string | null = localStorage.getItem(key);
     const parsed: number = Number(raw);
     if (Number.isInteger(parsed) && parsed >= 0 && parsed < NUM_BUILDS) return parsed;
     return 0;
 }
 
-function saveSelectedBuild(index: number): void {
-    localStorage.setItem(SELECTED_BUILD_KEY, String(index));
+function saveSelectedBuild(key: string, index: number): void {
+    localStorage.setItem(key, String(index));
 }
 
-export function Acts({ className, act }: ActsProps) {
-    const curAct: { steps: string[]; image: boolean } = guide[act as unknown as keyof typeof guide]
+export function Acts({ className, act, guide, buildsKey, selectedBuildKey, currencies }: ActsProps) {
+    const curAct: { steps: string[]; image: boolean } = guide[String(act)]
     const steps: string[] = curAct.steps;
     const image: boolean = curAct.image;
 
-    const [builds, setBuilds] = useState<Build[]>(loadBuilds);
-    const [selectedBuild, setSelectedBuild] = useState<number>(loadSelectedBuild);
+    const [builds, setBuilds] = useState<Build[]>(() => loadBuilds(buildsKey));
+    const [selectedBuild, setSelectedBuild] = useState<number>(() => loadSelectedBuild(selectedBuildKey));
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [editText, setEditText] = useState<string>("");
     const [editName, setEditName] = useState<string>("");
@@ -80,7 +88,7 @@ export function Acts({ className, act }: ActsProps) {
 
     function handleSelectBuild(index: number): void {
         setSelectedBuild(index);
-        saveSelectedBuild(index);
+        saveSelectedBuild(selectedBuildKey, index);
     }
 
     function handleEdit(): void {
@@ -102,7 +110,7 @@ export function Acts({ className, act }: ActsProps) {
                 : b
         );
         setBuilds(updated);
-        saveBuilds(updated);
+        saveBuilds(buildsKey, updated);
         setIsEditing(false);
     }
 
@@ -167,7 +175,7 @@ export function Acts({ className, act }: ActsProps) {
                             <button
                                 key={i}
                                 onClick={() => handleSelectBuild(i)}
-                                className={`text-sm px-3 py-1 rounded border border-current transition-opacity ${i === selectedBuild ? "opacity-100 bg-red-900" : "opacity-60 hover:opacity-90"}`}
+                                className={`text-sm px-3 py-1 rounded hover:cursor-pointer border border-current transition-opacity ${i === selectedBuild ? "opacity-100 bg-red-900" : "opacity-60"}`}
                             >
                                 {build.name}
                             </button>
@@ -178,7 +186,7 @@ export function Acts({ className, act }: ActsProps) {
                         <span className="font-bold text-xl lg:text-2xl">Notes:</span>
                         <button
                             onClick={isEditing ? handleSave : handleEdit}
-                            className="text-sm px-3 py-0.5 rounded border border-current opacity-70 hover:opacity-100 transition-opacity"
+                            className="text-sm px-3 py-0.5 rounded hover:cursor-pointer border border-current opacity-70 transition-opacity"
                         >
                             {isEditing ? "Save" : hasNotes ? "Edit" : "Add notes"}
                         </button>
@@ -203,45 +211,32 @@ export function Acts({ className, act }: ActsProps) {
                                 />
                             </div>
                             <div className="flex flex-row items-center gap-2 p-2 border-b border-current flex-wrap">
-                                <button onClick={() => addFormatting("blue")} className="px-3 py-1 rounded font-semibold bg-blue-500">Blue</button>
-                                <button onClick={() => addFormatting("red")} className="px-3 py-1 rounded font-semibold bg-red-600">Red</button>
-                                <button onClick={() => addFormatting("green")} className="px-3 py-1 rounded font-semibold bg-green-500">Green</button>
-                                <button onClick={() => addFormatting("b")} className="px-3 py-1 rounded font-semibold bg-gray-100 text-black">Bold</button>
-                                <button onClick={() => addFormatting("name")} className="px-3 py-1 rounded font-semibold bg-yellow-200 text-black">Yellow</button>
-                                <button onClick={() => addFormatting("orange")} className="px-3 py-1 rounded font-semibold bg-orange-500 text-black">Orange</button>
-                                <button onClick={() => addFormatting("item")} className="px-3 py-1 rounded font-semibold bg-green-400 text-black">Item</button>
-                                <button onClick={() => addFormatting("pink")} className="px-3 py-1 rounded font-semibold bg-pink-500 text-black">Pink</button>
-                                <button onClick={() => addFormatting("i")} className="px-3 py-1 rounded font-semibold bg-gray-100 text-black italic">Italic</button>
+                                <button onClick={() => addFormatting("blue")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-blue-500">Blue</button>
+                                <button onClick={() => addFormatting("red")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-red-600">Red</button>
+                                <button onClick={() => addFormatting("green")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-green-500">Green</button>
+                                <button onClick={() => addFormatting("b")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-gray-100 text-black">Bold</button>
+                                <button onClick={() => addFormatting("name")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-yellow-200 text-black">Yellow</button>
+                                <button onClick={() => addFormatting("orange")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-orange-500 text-black">Orange</button>
+                                <button onClick={() => addFormatting("item")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-green-400 text-black">Item</button>
+                                <button onClick={() => addFormatting("pink")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-pink-500 text-black">Pink</button>
+                                <button onClick={() => addFormatting("i")} className="h-8 px-3 rounded hover:cursor-pointer font-semibold bg-gray-100 text-black italic">Italic</button>
 
                                 <div className="w-px self-stretch bg-current/40 mx-1" />
 
-                                <button onClick={() => insertIcon("quest")} title="Quest" className="px-2.5 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <i className="fa-solid fa-exclamation" style={{ color: "gold", fontSize: "1.25em" }} />
+                                <button onClick={() => insertIcon("quest")} title="Quest" className="h-8 w-10 rounded bg-transparent hover:cursor-pointer transition-colors flex items-center justify-center">
+                                    <i className="fa-solid fa-exclamation" style={{ color: "gold", fontSize: "1.75em" }} />
                                 </button>
-                                <button onClick={() => insertIcon("buy")} title="Buy" className="px-2.5 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <i className="fa-solid fa-dollar-sign" style={{ color: "gold", fontSize: "1.25em" }} />
+                                <button onClick={() => insertIcon("buy")} title="Buy" className="h-8 w-10 rounded bg-transparent hover:cursor-pointer transition-colors flex items-center justify-center">
+                                    <i className="fa-solid fa-dollar-sign" style={{ color: "gold", fontSize: "1.75em" }} />
                                 </button>
-                                <button onClick={() => insertIcon("kill")} title="Kill" className="px-2.5 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <i className="fa-solid fa-skull" style={{ color: "gold", fontSize: "1.25em" }} />
+                                <button onClick={() => insertIcon("kill")} title="Kill" className="h-8 w-10 rounded bg-transparent hover:cursor-pointer transition-colors flex items-center justify-center">
+                                    <i className="fa-solid fa-skull" style={{ color: "gold", fontSize: "1.75em" }} />
                                 </button>
-                                <button onClick={() => insertIcon("wisdom")} title="Wisdom" className="px-2 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <img src="wisdom.png" alt="Wisdom" className="h-4 w-4" />
-                                </button>
-                                <button onClick={() => insertIcon("transmutation")} title="Transmutation" className="px-2 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <img src="transmutation.png" alt="Transmutation" className="h-4 w-4" />
-                                </button>
-                                <button onClick={() => insertIcon("augmentation")} title="Augmentation" className="px-2 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <img src="augmentation.png" alt="Augmentation" className="h-4 w-4" />
-                                </button>
-                                <button onClick={() => insertIcon("alteration")} title="Alteration" className="px-2 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <img src="alteration.png" alt="Alteration" className="h-4 w-4" />
-                                </button>
-                                <button onClick={() => insertIcon("chance")} title="Chance" className="px-2 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <img src="chance.png" alt="Chance" className="h-4 w-4" />
-                                </button>
-                                <button onClick={() => insertIcon("alchemy")} title="Alchemy" className="px-2 py-1 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
-                                    <img src="alchemy.png" alt="Alchemy" className="h-4 w-4" />
-                                </button>
+                                {currencies.map(({ tag, label }) => (
+                                    <button key={tag} onClick={() => insertIcon(tag)} title={label} className="h-8 w-10 rounded bg-transparent hover:bg-white/10 transition-colors flex items-center justify-center">
+                                        <img src={`${tag}.png`} alt={label} className="h-7 w-7" />
+                                    </button>
+                                ))}
                             </div>
                             <div className="relative w-full">
                                 <div
