@@ -7,6 +7,7 @@ type FormatMap = Record<string, string>;
 const formatMap: FormatMap = {
     red: "font-medium text-red-600",
     blue: "font-medium text-blue-500",
+    gem: "font-medium text-blue-300",
     green: "font-medium text-green-500",
     b: "font-bold",
     name: "font-medium text-yellow-200",
